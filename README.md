@@ -1,38 +1,31 @@
-# New Repo Project
+# Broadway Match
 
-The new-repo project is a default template for .NET Foundation projects. It's also probably a fine start for other .NET projects (have at it, but change the license). It contains the correct license, a decent README, and initial project structure (including a standard .gitignore for the Visual Studio family of products).
+A Broadway-themed match-three game built with C# and Blazor. Take the stage in four show-inspired levels and reach each score goal before the curtain falls.
 
-You can learn more about the project from the project [Documentation](Documentation).
+## Run locally
 
-## Using New Repo
+Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), then run:
 
-You can simply `git clone` this project to get started. It is recommended that you don't preserve history of the project (it isn't generally meaningful) for your repo, but make a copy and `git init` your project from source.
+```sh
+dotnet run --project BroadwayGame/BroadwayGame.csproj
+```
 
-Consult [CHECKLIST.md](CHECKLIST.md) for helpful suggestions on preparing your repo to go public.
+Open the address printed in the terminal. The game uses an interactive server connection, so keep the app running while you play.
 
-## Building
+## How to play
 
-You don't "build" New Repo, however, this will be meaningful for many other projects.
+Select two neighboring tiles to swap them. A regular swap must make a horizontal or vertical match of at least three matching tiles; an invalid swap does not cost a move. Matches score points, tiles fall into the gaps, and new tiles appear. Cascades earn a multiplier.
 
-## Contributing
+Matching four creates a line-clearing tile, matching five in a row creates a spotlight, and a T or L match creates a burst. Match a special tile to activate it, swap two specials together, or swap a spotlight with any tile to clear that kind. Reach the score goal within the move limit to unlock the next show. If the board runs out of possible moves, it is reshuffled automatically.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for information on contributing to this project.
+Use the show list to revisit unlocked levels or Restart to retry the current level. Progress lasts for the current browser session and is not saved after a reload.
 
-This project has adopted the code of conduct defined by the [Contributor Covenant](http://contributor-covenant.org/) 
-to clarify expected behavior in our community. For more information, see the [.NET Foundation Code of Conduct](http://www.dotnetfoundation.org/code-of-conduct).
+## Build
+
+```sh
+dotnet build BroadwayGame/BroadwayGame.csproj
+```
 
 ## License
 
-This project is licensed with the [MIT license](LICENSE).
-
-## .NET Foundation
-
-New Repo is a [.NET Foundation project](https://dotnetfoundation.org/projects).
-
-## Related Projects
-
-You should take a look at these related projects:
-
-- [.NET Core](https://github.com/dotnet/core)
-- [ASP.NET](https://github.com/aspnet)
-- [Mono](https://github.com/mono)
+This project is licensed under the [MIT license](LICENSE).
