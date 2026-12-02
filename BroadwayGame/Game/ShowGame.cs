@@ -4,20 +4,28 @@ public enum Effect { None, Row, Column, Burst, Spotlight }
 
 public record Tile(int Kind, Effect Effect = Effect.None);
 
-public record Show(string Name, string Subtitle, int Target, int Moves, string Accent);
+public record ShowItem(string Symbol, string Name);
+
+public record Show(string Name, string Subtitle, int Target, int Moves, ShowItem[] Items);
+
+public record Move(int Row, int Column, int OtherRow, int OtherColumn);
 
 public sealed class ShowGame
 {
     public const int Size = 8;
     public static readonly Show[] Shows =
     [
-        new("The Phantom of the Opera", "A night at the opera", 1500, 20, "phantom"),
-        new("Wicked", "A little bit of magic", 2200, 22, "wicked"),
-        new("Hamilton", "History takes the stage", 3000, 24, "hamilton"),
-        new("The Lion King", "A roar of applause", 3800, 25, "lion")
+        new("The Phantom of the Opera", "A night at the opera", 6000, 20,
+            [new("🎭", "Opera mask"), new("🌹", "Red rose"), new("🕯️", "Candle"), new("🎼", "Music score"), new("💍", "Ring"), new("🚣", "Gondola")]),
+        new("Wicked", "A little bit of magic", 9000, 22,
+            [new("🧙", "Witch"), new("🧹", "Broomstick"), new("📗", "Spell book"), new("🫧", "Glinda's bubble"), new("💚", "Emerald heart"), new("✨", "Magic sparks")]),
+        new("Hamilton", "History takes the stage", 12000, 24,
+            [new("🪶", "Quill"), new("📜", "Revolutionary letter"), new("⭐", "Revolution star"), new("👑", "King's crown"), new("🥁", "Marching drum"), new("✉️", "Sealed dispatch")]),
+        new("The Lion King", "A roar of applause", 15000, 25,
+            [new("🦁", "Lion"), new("🐾", "Paw print"), new("☀️", "Savanna sun"), new("🌿", "Savanna leaves"), new("🐗", "Warthog"), new("🪲", "Grub")])
     ];
 
-    private readonly Random random = new();
+    private readonly Random random;
     public Tile[,] Board { get; private set; } = new Tile[Size, Size];
     public int Level { get; private set; }
     public int Unlocked { get; private set; }
@@ -28,11 +36,18 @@ public sealed class ShowGame
     public Show CurrentShow => Shows[Level];
     public string Message { get; private set; } = "Choose two neighboring tiles to swap.";
 
-    public ShowGame() => Start(0);
+    public ShowGame(Random? random = null)
+    {
+        this.random = random ?? new Random();
+        Start(0);
+    }
 
     public void Start(int level)
     {
-        if (level < 0 || level > Unlocked || level >= Shows.Length) return;
+        if (level < 0 || level >= Shows.Length)
+            throw new ArgumentOutOfRangeException(nameof(level));
+        if (level > Unlocked)
+            throw new InvalidOperationException("Complete the previous show to unlock this level.");
         Level = level;
         Score = 0;
         MovesLeft = CurrentShow.Moves;
@@ -46,19 +61,21 @@ public sealed class ShowGame
         {
             Board = new Tile[Size, Size];
             for (int r = 0; r < Size; r++)
-            for (int c = 0; c < Size; c++)
-            {
-                int kind;
-                do kind = random.Next(6);
-                while ((c >= 2 && Board[r, c - 1].Kind == kind && Board[r, c - 2].Kind == kind) ||
-                       (r >= 2 && Board[r - 1, c].Kind == kind && Board[r - 2, c].Kind == kind));
-                Board[r, c] = new Tile(kind);
-            }
-        } while (!HasMove());
+                for (int c = 0; c < Size; c++)
+                {
+                    int kind;
+                    do kind = random.Next(CurrentShow.Items.Length);
+                    while ((c >= 2 && Board[r, c - 1].Kind == kind && Board[r, c - 2].Kind == kind) ||
+                           (r >= 2 && Board[r - 1, c].Kind == kind && Board[r - 2, c].Kind == kind));
+                    Board[r, c] = new Tile(kind);
+                }
+        } while (FindMove() is null);
     }
 
     public bool Swap(int r1, int c1, int r2, int c2)
     {
+        if (!InBounds(r1, c1) || !InBounds(r2, c2))
+            throw new ArgumentOutOfRangeException(nameof(r1), "Tile coordinates must be inside the board.");
         if (Won || Lost || Math.Abs(r1 - r2) + Math.Abs(c1 - c2) != 1) return false;
         var first = Board[r1, c1];
         var second = Board[r2, c2];
@@ -76,21 +93,39 @@ public sealed class ShowGame
 
         MovesLeft--;
         var initial = new HashSet<(int, int)>();
-        var usedSpotlights = new HashSet<(int, int)>();
+        var suppressedEffects = new HashSet<(int, int)>();
+        var repeatBlasts = new List<(int r, int c, int radius)>();
         if (spotlight)
         {
             var other = first.Effect == Effect.Spotlight ? second : first;
             for (int r = 0; r < Size; r++)
-            for (int c = 0; c < Size; c++)
-                if (other.Effect == Effect.Spotlight || Board[r, c].Kind == other.Kind)
-                    initial.Add((r, c));
+                for (int c = 0; c < Size; c++)
+                    if (other.Effect == Effect.Spotlight || Board[r, c].Kind == other.Kind)
+                    {
+                        if (other.Effect is Effect.Row or Effect.Column or Effect.Burst)
+                            Board[r, c] = new Tile(other.Kind, other.Effect == Effect.Burst
+                                ? Effect.Burst : random.Next(2) == 0 ? Effect.Row : Effect.Column);
+                        initial.Add((r, c));
+                    }
             initial.Add((r1, c1));
             initial.Add((r2, c2));
-            if (first.Effect == Effect.Spotlight) usedSpotlights.Add((r2, c2));
-            if (second.Effect == Effect.Spotlight) usedSpotlights.Add((r1, c1));
+            if (first.Effect == Effect.Spotlight) suppressedEffects.Add((r2, c2));
+            if (second.Effect == Effect.Spotlight) suppressedEffects.Add((r1, c1));
         }
         else if (specialPair)
         {
+            suppressedEffects.UnionWith([(r1, c1), (r2, c2)]);
+            bool firstLine = first.Effect is Effect.Row or Effect.Column;
+            bool secondLine = second.Effect is Effect.Row or Effect.Column;
+            for (int r = 0; r < Size; r++)
+                for (int c = 0; c < Size; c++)
+                {
+                    bool hit = firstLine && secondLine ? r == r2 || c == c2 :
+                        firstLine || secondLine ? Math.Abs(r - r2) <= 1 || Math.Abs(c - c2) <= 1 :
+                        Math.Abs(r - r2) <= 2 && Math.Abs(c - c2) <= 2;
+                    if (hit) initial.Add((r, c));
+                }
+            if (!firstLine && !secondLine) repeatBlasts.Add((r2, c2, 2));
             initial.Add((r1, c1));
             initial.Add((r2, c2));
         }
@@ -99,9 +134,14 @@ public sealed class ShowGame
         while (matches.Count > 0 || initial.Count > 0)
         {
             chain++;
-            Resolve(matches, initial, usedSpotlights, (r2, c2), (r1, c1), chain);
+            Resolve(matches, initial, suppressedEffects, repeatBlasts, (r2, c2), (r1, c1), chain);
             initial.Clear();
-            usedSpotlights.Clear();
+            suppressedEffects.Clear();
+            foreach (var (row, column, radius) in repeatBlasts)
+                for (int r = Math.Max(0, row - radius); r <= Math.Min(Size - 1, row + radius); r++)
+                    for (int c = Math.Max(0, column - radius); c <= Math.Min(Size - 1, column + radius); c++)
+                        initial.Add((r, c));
+            repeatBlasts.Clear();
             matches = FindMatches();
         }
 
@@ -111,7 +151,7 @@ public sealed class ShowGame
             Message = "Bravo! You've reached the score goal.";
         }
         else if (Lost) Message = "The curtain has fallen. Try this show again!";
-        else if (!HasMove())
+        else if (FindMove() is null)
         {
             NewBoard();
             Message = "No moves left on the board, so the cast has been reshuffled.";
@@ -127,33 +167,34 @@ public sealed class ShowGame
     {
         var runs = new List<List<(int, int)>>();
         for (int direction = 0; direction < 2; direction++)
-        for (int line = 0; line < Size; line++)
-        {
-            int start = 0;
-            while (start < Size)
+            for (int line = 0; line < Size; line++)
             {
-                var tile = direction == 0 ? Board[line, start] : Board[start, line];
-                int end = start + 1;
-                while (end < Size)
+                int start = 0;
+                while (start < Size)
                 {
-                    var next = direction == 0 ? Board[line, end] : Board[end, line];
-                    if (tile.Effect == Effect.Spotlight || next.Effect == Effect.Spotlight || tile.Kind != next.Kind) break;
-                    end++;
+                    var tile = direction == 0 ? Board[line, start] : Board[start, line];
+                    int end = start + 1;
+                    while (end < Size)
+                    {
+                        var next = direction == 0 ? Board[line, end] : Board[end, line];
+                        if (tile.Effect == Effect.Spotlight || next.Effect == Effect.Spotlight || tile.Kind != next.Kind) break;
+                        end++;
+                    }
+                    if (tile.Effect != Effect.Spotlight && end - start >= 3)
+                    {
+                        var run = new List<(int, int)>();
+                        for (int i = start; i < end; i++)
+                            run.Add(direction == 0 ? (line, i) : (i, line));
+                        runs.Add(run);
+                    }
+                    start = end;
                 }
-                if (tile.Effect != Effect.Spotlight && end - start >= 3)
-                {
-                    var run = new List<(int, int)>();
-                    for (int i = start; i < end; i++)
-                        run.Add(direction == 0 ? (line, i) : (i, line));
-                    runs.Add(run);
-                }
-                start = end;
             }
-        }
         return runs;
     }
 
-    private void Resolve(List<List<(int r, int c)>> runs, HashSet<(int, int)> initial, HashSet<(int, int)> usedSpotlights,
+    private void Resolve(List<List<(int r, int c)>> runs, HashSet<(int, int)> initial, HashSet<(int, int)> suppressedEffects,
+        List<(int r, int c, int radius)> repeatBlasts,
         (int r, int c) preferred, (int r, int c) alternate, int chain)
     {
         var cleared = new HashSet<(int, int)>(initial);
@@ -198,22 +239,23 @@ public sealed class ShowGame
         while (queue.TryDequeue(out var position))
         {
             var tile = Board[position.r, position.c];
-            if (tile.Effect == Effect.None || usedSpotlights.Contains(position) || !activated.Add(position)) continue;
+            if (tile.Effect == Effect.None || suppressedEffects.Contains(position) || !activated.Add(position)) continue;
+            if (tile.Effect == Effect.Burst) repeatBlasts.Add((position.r, position.c, 1));
             for (int r = 0; r < Size; r++)
-            for (int c = 0; c < Size; c++)
-            {
-                bool hit = tile.Effect switch
+                for (int c = 0; c < Size; c++)
                 {
-                    Effect.Row => r == position.r,
-                    Effect.Column => c == position.c,
-                    Effect.Burst => Math.Abs(r - position.r) <= 1 && Math.Abs(c - position.c) <= 1,
-                    Effect.Spotlight => Board[r, c].Kind == tile.Kind,
-                    _ => false
-                };
-                if (!hit) continue;
-                hitBySpecial.Add((r, c));
-                if (cleared.Add((r, c))) queue.Enqueue((r, c));
-            }
+                    bool hit = tile.Effect switch
+                    {
+                        Effect.Row => r == position.r,
+                        Effect.Column => c == position.c,
+                        Effect.Burst => Math.Abs(r - position.r) <= 1 && Math.Abs(c - position.c) <= 1,
+                        Effect.Spotlight => Board[r, c].Kind == tile.Kind,
+                        _ => false
+                    };
+                    if (!hit) continue;
+                    hitBySpecial.Add((r, c));
+                    if (cleared.Add((r, c))) queue.Enqueue((r, c));
+                }
         }
 
         foreach (var position in creations.Keys.ToArray())
@@ -227,25 +269,30 @@ public sealed class ShowGame
             int destination = Size - 1;
             for (int r = Size - 1; r >= 0; r--)
                 if (!cleared.Contains((r, c))) Board[destination--, c] = Board[r, c];
-            while (destination >= 0) Board[destination--, c] = new Tile(random.Next(6));
+            while (destination >= 0) Board[destination--, c] = new Tile(random.Next(CurrentShow.Items.Length));
         }
     }
 
-    private bool HasMove()
+    private static bool InBounds(int row, int column) =>
+        row >= 0 && row < Size && column >= 0 && column < Size;
+
+    public Move? FindMove()
     {
+        if (Won || Lost) return null;
         for (int r = 0; r < Size; r++)
-        for (int c = 0; c < Size; c++)
-        foreach (var (dr, dc) in new[] { (0, 1), (1, 0) })
-        {
-            int nr = r + dr, nc = c + dc;
-            if (nr >= Size || nc >= Size) continue;
-            if (Board[r, c].Effect == Effect.Spotlight || Board[nr, nc].Effect == Effect.Spotlight ||
-                (Board[r, c].Effect != Effect.None && Board[nr, nc].Effect != Effect.None)) return true;
-            Exchange(r, c, nr, nc);
-            bool found = FindMatches().Count > 0;
-            Exchange(r, c, nr, nc);
-            if (found) return true;
-        }
-        return false;
+            for (int c = 0; c < Size; c++)
+                foreach (var (dr, dc) in new[] { (0, 1), (1, 0) })
+                {
+                    int nr = r + dr, nc = c + dc;
+                    if (nr >= Size || nc >= Size) continue;
+                    if (Board[r, c].Effect == Effect.Spotlight || Board[nr, nc].Effect == Effect.Spotlight ||
+                        (Board[r, c].Effect != Effect.None && Board[nr, nc].Effect != Effect.None))
+                        return new Move(r, c, nr, nc);
+                    Exchange(r, c, nr, nc);
+                    bool found = FindMatches().Count > 0;
+                    Exchange(r, c, nr, nc);
+                    if (found) return new Move(r, c, nr, nc);
+                }
+        return null;
     }
 }

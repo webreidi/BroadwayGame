@@ -4,7 +4,7 @@
 
 <PageTitle>Broadway Match</PageTitle>
 
-<main class="theater @game.CurrentShow.Accent">
+<main class="theater">
     <header class="topbar">
         <div class="brand"><span class="brand-icon">✦</span> BROADWAY <span>MATCH</span></div>
         <div class="top-note">A LITTLE MATCH-THREE MAGIC <span>✦</span></div>
@@ -26,7 +26,7 @@
                 {
                     var index = i;
                     var show = ShowGame.Shows[i];
-                    <button class="show-card @(game.Level == i ? "active" : "")" disabled="@(i > game.Unlocked)" @onclick="() => Start(index)" aria-label="@($"{show.Name}, {(i > game.Unlocked ? "locked" : "play")}")">
+                    <button class="show-card @(game.Level == i ? "active" : "")" disabled="@(!interactiveReady || i > game.Unlocked)" @onclick="() => Start(index)" aria-label="@($"{show.Name}, {(i > game.Unlocked ? "locked" : "play")}")">
                         <span class="show-number">@((i + 1).ToString("00"))</span>
                         <span class="show-info"><strong>@show.Name</strong><small>@show.Subtitle</small></span>
                         <span class="show-status">@(i > game.Unlocked ? "🔒" : game.Level == i ? "✦" : "›")</span>
@@ -39,7 +39,10 @@
         <section class="stage" aria-label="Game board">
             <div class="stage-heading">
                 <div><div class="eyebrow left">NOW PLAYING <span>✦</span> LEVEL @(game.Level + 1)</div><h2>@game.CurrentShow.Name</h2><p>@game.CurrentShow.Subtitle</p></div>
-                <button class="restart" @onclick="() => Start(game.Level)" aria-label="Restart current level">↻ <span>Restart</span></button>
+                <div class="stage-actions">
+                    <button class="restart" @onclick="Hint" disabled="@(!interactiveReady || game.Won || game.Lost)">Hint</button>
+                    <button class="restart" @onclick="() => Start(game.Level)" disabled="@(!interactiveReady)" aria-label="Restart current level">↻ <span>Restart</span></button>
+                </div>
             </div>
             <div class="stats">
                 <div><span>SCORE</span><strong>@game.Score.ToString("N0")</strong></div>
@@ -57,23 +60,27 @@
                             var row = r;
                             var col = c;
                             var tile = game.Board[r, c];
-                            <button class="tile tile-@tile.Kind @(tile.Effect == Effect.Spotlight ? "spotlight" : "") @(selected == (r, c) ? "selected" : "")" @onclick="() => Select(row, col)" disabled="@(game.Won || game.Lost)" aria-label="@TileLabel(tile, r, c)" aria-pressed="@(selected == (r, c))">
-                                <span class="tile-symbol">@(tile.Effect == Effect.Spotlight ? "✦" : Symbols[tile.Kind])</span>
+                            <button class="tile tile-@tile.Kind @(tile.Effect == Effect.Spotlight ? "spotlight" : "") @(selected == (r, c) ? "selected" : "") @(IsHint(r, c) ? "hinted" : "")" @onclick="() => Select(row, col)" disabled="@(!interactiveReady || game.Won || game.Lost)" aria-label="@TileLabel(tile, r, c)" aria-pressed="@(selected == (r, c))" title="@TileLabel(tile, r, c)">
+                                <span class="tile-symbol" aria-hidden="true">@(tile.Effect == Effect.Spotlight ? "✦" : game.CurrentShow.Items[tile.Kind].Symbol)</span>
                                 @if (tile.Effect != Effect.None && tile.Effect != Effect.Spotlight)
                                 {
-                                    <span class="effect-mark">@(tile.Effect == Effect.Row ? "↔" : tile.Effect == Effect.Column ? "↕" : "✹")</span>
+                                    <span class="effect-mark" aria-hidden="true">@(tile.Effect == Effect.Row ? "↔" : tile.Effect == Effect.Column ? "↕" : "✹")</span>
                                 }
                             </button>
                         }
                     }
                 </div>
             </div>
+            @if (hint is { } move)
+            {
+                <p class="hint-message" role="status">Try row @(move.Row + 1), column @(move.Column + 1) with row @(move.OtherRow + 1), column @(move.OtherColumn + 1). No move spent.</p>
+            }
             <div class="game-message" aria-live="polite"><span>✦</span> @game.Message</div>
             @if (game.Won || game.Lost)
             {
                 <div class="result" role="status">
                     <strong>@(game.Won ? "Standing ovation!" : "That's a wrap!")</strong>
-                    <span>@(game.Won ? "You made it to the next act." : "Every star deserves another chance.")</span>
+                    <span>@(game.Won ? game.Level == ShowGame.Shows.Length - 1 ? "The whole Broadway tour is complete. Take your final bow!" : "You made it to the next act." : "Every star deserves another chance.")</span>
                     @if (game.Won && game.Level < ShowGame.Shows.Length - 1)
                     {
                         <button @onclick="() => Start(game.Level + 1)">NEXT SHOW →</button>
@@ -88,11 +95,18 @@
 
         <aside class="guide-panel">
             <div class="panel-heading"><span>THE INSIDE SCOOP</span><span>✦</span></div>
+            <h2>This show's props</h2>
+            <ul class="prop-list" aria-label="Current show tile legend">
+                @foreach (var item in game.CurrentShow.Items)
+                {
+                    <li><span aria-hidden="true">@item.Symbol</span> @item.Name</li>
+                }
+            </ul>
             <h2>How to play</h2>
             <div class="guide-step"><span>01</span><div><strong>Make your move</strong><p>Select two neighboring tiles to swap them.</p></div></div>
             <div class="guide-step"><span>02</span><div><strong>Find your match</strong><p>Match 3 or more of the same tile to clear them and score points.</p></div></div>
             <div class="guide-step"><span>03</span><div><strong>Steal the show</strong><p>Reach the score goal before you run out of moves to unlock the next show.</p></div></div>
-            <div class="special-guide"><div class="panel-heading"><span>STAR POWER</span><span>✦</span></div><p>Match 4 for a <b>line clear</b>, 5 for a <b>spotlight</b>, or a T or L shape for a <b>burst</b>. Match specials to activate them, or swap two together!</p><p>Swap a spotlight with any tile to clear that tile's kind.</p></div>
+            <div class="special-guide"><div class="panel-heading"><span>STAR POWER</span><span>✦</span></div><p>Match 4 for a <b>line clear</b>, 5 in a line for a <b>spotlight</b>, or a T or L shape for a <b>burst</b>. Bursts clear a 3 × 3 area twice.</p><p>Two line clears make a cross. A line + burst clears three rows and columns. Two bursts make a bigger, double blast.</p><p>A spotlight clears one prop's kind. Pair it with a special to transform that kind into specials, or with another spotlight to clear the whole board.</p></div>
             <div class="quote">“All the world's<br />a stage.”<small>— WILLIAM SHAKESPEARE</small></div>
         </aside>
     </div>
@@ -102,17 +116,36 @@
 @code {
     private readonly ShowGame game = new();
     private (int r, int c)? selected;
-    private static readonly string[] Symbols = ["★", "♫", "♥", "◆", "☾", "✿"];
-    private static readonly string[] Names = ["star", "music note", "heart", "diamond", "moon", "flower"];
+    private Move? hint;
+    private bool interactiveReady;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender) return;
+        interactiveReady = true;
+        StateHasChanged();
+    }
+
+    private void Hint()
+    {
+        hint = game.FindMove();
+        selected = null;
+    }
+
+    private bool IsHint(int r, int c) => hint is { } move &&
+        ((move.Row, move.Column) == (r, c) || (move.OtherRow, move.OtherColumn) == (r, c));
 
     private void Start(int level)
     {
         game.Start(level);
         selected = null;
+        hint = null;
     }
 
     private void Select(int r, int c)
     {
+        if (game.Won || game.Lost) return;
+        hint = null;
         if (selected is not { } previous) { selected = (r, c); return; }
         if (previous == (r, c)) { selected = null; return; }
         if (Math.Abs(previous.r - r) + Math.Abs(previous.c - c) != 1) { selected = (r, c); return; }
@@ -120,7 +153,7 @@
         selected = null;
     }
 
-    private static string TileLabel(Tile tile, int r, int c) =>
-        $"Row {r + 1}, column {c + 1}: {(tile.Effect == Effect.Spotlight ? "spotlight" : Names[tile.Kind])}" +
+    private string TileLabel(Tile tile, int r, int c) =>
+        $"Row {r + 1}, column {c + 1}: {(tile.Effect == Effect.Spotlight ? "spotlight" : game.CurrentShow.Items[tile.Kind].Name)}" +
         (tile.Effect is Effect.None or Effect.Spotlight ? "" : $", {tile.Effect} special");
 }
