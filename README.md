@@ -1,38 +1,77 @@
-# New Repo Project
+# Broadway Match
 
-The new-repo project is a default template for .NET Foundation projects. It's also probably a fine start for other .NET projects (have at it, but change the license). It contains the correct license, a decent README, and initial project structure (including a standard .gitignore for the Visual Studio family of products).
+A Broadway-themed match-three game built with C# and Blazor. Take the stage in four show-inspired levels and reach each score goal before the curtain falls. Each show has its own props, visible in the board's accessible tile labels and the on-screen legend.
 
-You can learn more about the project from the project [Documentation](Documentation).
+| Show | Matchable props |
+| --- | --- |
+| The Phantom of the Opera | Opera masks, roses, candles, scores, rings, gondolas |
+| Wicked | Witches, broomsticks, spell books, bubbles, emerald hearts, magic sparks |
+| Hamilton | Quills, letters, stars, crowns, drums, dispatches |
+| The Lion King | Lions, paw prints, suns, leaves, warthogs, grubs |
 
-## Using New Repo
+## Run locally
 
-You can simply `git clone` this project to get started. It is recommended that you don't preserve history of the project (it isn't generally meaningful) for your repo, but make a copy and `git init` your project from source.
+Install the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) (11.0.100 or a newer patch in that feature band) and the [Aspire CLI](https://aspire.dev/get-started/install-cli/) (13.6.4 or compatible). The repository pins the .NET SDK in `global.json` and the Aspire AppHost SDK in `apphost.cs`. No container runtime or external services are required.
 
-Consult [CHECKLIST.md](CHECKLIST.md) for helpful suggestions on preparing your repo to go public.
+From the repository root, trust the development certificate once, then start Aspire:
 
-## Building
+```powershell
+dotnet dev-certs https --trust
+aspire run --apphost apphost.cs
+```
 
-You don't "build" New Repo, however, this will be meaningful for many other projects.
+Open the **broadwaygame** resource's HTTP or HTTPS endpoint in the Aspire dashboard, rather than the dashboard address itself. Aspire assigns the game's ports, collects OpenTelemetry logs, traces and metrics, and checks `/health`. The local AppHost runs the game in Development, where `/health` and `/alive` are enabled. Stop the foreground session with Ctrl+C.
 
-## Contributing
+For background operation:
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for information on contributing to this project.
+```powershell
+aspire start --apphost apphost.cs --non-interactive
+aspire wait broadwaygame --apphost apphost.cs --non-interactive
+aspire describe broadwaygame --apphost apphost.cs
+aspire stop --apphost apphost.cs --non-interactive
+```
 
-This project has adopted the code of conduct defined by the [Contributor Covenant](http://contributor-covenant.org/) 
-to clarify expected behavior in our community. For more information, see the [.NET Foundation Code of Conduct](http://www.dotnetfoundation.org/code-of-conduct).
+To run without Aspire or the dashboard:
+
+```powershell
+dotnet run --project BroadwayGame\BroadwayGame.csproj
+```
+
+Open the address printed in the terminal. The game uses an interactive server connection, so keep the app running while you play.
+
+## How to play
+
+Select two neighboring tiles to swap them. A regular swap must make a horizontal or vertical match of at least three matching tiles; an invalid swap does not cost a move. Matches score points, tiles fall into the gaps, and new tiles appear. Cascades earn a multiplier.
+
+Matching four creates a line-clearing tile, matching five in a row creates a spotlight, and a T or L match creates a burst. Match a special tile to activate it, swap two specials together, or swap a spotlight with any tile to clear that kind. Reach the score goal within the move limit to unlock the next show. If the board runs out of possible moves, it is reshuffled automatically.
+
+Bursts explode in a 3-by-3 area, then explode again after tiles fall. Special combinations work even without a match:
+
+| Combination | Effect |
+| --- | --- |
+| Line + line | Clears a row and column |
+| Line + burst | Clears three rows and three columns |
+| Burst + burst | Clears a 5-by-5 area twice |
+| Spotlight + line or burst | Transforms the matching kind into those specials and activates them |
+| Spotlight + spotlight | Clears the whole board |
+
+Use **Hint** to highlight a legal swap without spending a move. Select tiles with a mouse or touch, or tab to a tile and press Enter or Space. Shapes and named props distinguish tiles without relying on color. The layout adapts to narrow screens, follows your system light/dark preference, and respects reduced-motion settings. Append `?scoutTheme=dark` or `?scoutTheme=light` to override the theme.
+
+Use the show list to revisit unlocked levels or Restart to retry the current level. Progress lasts for the current browser session and is not saved after a reload.
+
+## Build and test
+
+Stop Aspire before rebuilding to avoid locked output files on Windows.
+
+```powershell
+dotnet build BroadwayGame.slnx
+dotnet test BroadwayGame.Tests\BroadwayGame.Tests.csproj
+```
+
+The solution includes the game, its tests, and the shared ServiceDefaults project (health checks, telemetry, service discovery and HTTP resilience). The file-based Aspire AppHost is launched separately with the commands above.
+
+The deterministic engine tests cover legal hints, invalid swaps, match shapes, special combinations, gravity, stable boards, winning, losing, and unlocking shows. This is an independent fan-themed match-three game, not an official adaptation; it uses text and emoji props rather than show artwork or music.
 
 ## License
 
-This project is licensed with the [MIT license](LICENSE).
-
-## .NET Foundation
-
-New Repo is a [.NET Foundation project](https://dotnetfoundation.org/projects).
-
-## Related Projects
-
-You should take a look at these related projects:
-
-- [.NET Core](https://github.com/dotnet/core)
-- [ASP.NET](https://github.com/aspnet)
-- [Mono](https://github.com/mono)
+This project is licensed under the [MIT license](LICENSE).

@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="BroadwayGame.ServiceDefaults/BroadwayGame.ServiceDefaults.csproj" />
+  <Project Path="BroadwayGame.Tests/BroadwayGame.Tests.csproj" />
+  <Project Path="BroadwayGame/BroadwayGame.csproj" />
+</Solution>
