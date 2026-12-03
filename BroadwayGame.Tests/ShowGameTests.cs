@@ -28,14 +28,78 @@ public sealed class ShowGameTests
     public void InvalidSwapsPreserveBoardScoreAndMoves()
     {
         var game = PatternBoard();
+        var board = game.Board;
         var before = game.Board.Cast<Tile>().ToArray();
         Assert.False(game.Swap(0, 0, 0, 1));
         Assert.False(game.Swap(0, 0, 2, 0));
+        Assert.False(game.Swap(0, 0, 1, 1));
+        Assert.False(game.Swap(0, 0, 0, 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => game.Swap(-1, 0, 0, 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => game.Swap(7, 7, 8, 7));
-        Assert.Equal(before, game.Board.Cast<Tile>());
+        Assert.Same(board, game.Board);
+        Assert.All(Enumerable.Range(0, before.Length), i => Assert.Same(before[i], game.Board[i / ShowGame.Size, i % ShowGame.Size]));
         Assert.Equal(game.CurrentShow.Moves, game.MovesLeft);
         Assert.Equal(0, game.Score);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MatchesAndCascadesKeepUnclearedTilesAndOnlyRefillAffectedColumns(bool cascade)
+    {
+        var random = new RefillRandom();
+        var game = new ShowGame(random);
+        FillPattern(game);
+        game.Board[7, 7] = new Tile(3, Effect.Spotlight);
+        game.Board[7, 1] = new Tile(0);
+        game.Board[7, 2] = new Tile(0);
+        game.Board[7, 3] = new Tile(5);
+        game.Board[6, 3] = new Tile(0);
+        var board = game.Board;
+        var before = (Tile[,])board.Clone();
+        random.Refills = new Queue<int>(cascade ? [1, 1, 1, 2, 3, 4] : [1, 2, 3]);
+
+        Assert.True(game.Swap(6, 3, 7, 3));
+
+        Assert.Same(board, game.Board);
+        Assert.Equal(cascade ? 540 : 180, game.Score);
+        Assert.Equal(game.CurrentShow.Moves - 1, game.MovesLeft);
+        Assert.Empty(random.Refills);
+        for (int r = 0; r < ShowGame.Size; r++)
+            for (int c = 0; c < ShowGame.Size; c++)
+                if (c is < 1 or > 3)
+                    Assert.Same(before[r, c], game.Board[r, c]);
+                else if (r > 0)
+                    Assert.Same((r, c) == (7, 3) ? before[7, 3] : before[r - 1, c], game.Board[r, c]);
+        AssertStable(game);
+        Assert.NotNull(game.FindMove());
+    }
+
+    [Fact]
+    public void DeadBoardReshufflesSurvivingTilesInsteadOfStartingANewBoard()
+    {
+        var random = new RefillRandom();
+        var game = new ShowGame(random);
+        FillPattern(game);
+        game.Board[7, 7] = new Tile(3, Effect.Row);
+        Assert.Null(game.FindMove());
+        game.Board[0, 0] = new Tile(2);
+        game.Board[0, 1] = new Tile(1);
+        game.Board[2, 0] = new Tile(1);
+        var board = game.Board;
+        var survivors = Cells(game, (r, c) => (r, c) != (0, 1) && (r, c) != (1, 0) && (r, c) != (2, 0));
+        // These refills restore the dead pattern exactly, forcing the recovery path.
+        random.Refills = new Queue<int>([2, 1, 0]);
+
+        Assert.True(game.Swap(0, 0, 0, 1));
+
+        Assert.Same(board, game.Board);
+        Assert.All(survivors, tile => Assert.Contains(game.Board.Cast<Tile>(), current => ReferenceEquals(tile, current)));
+        Assert.Equal(180, game.Score);
+        Assert.Equal(game.CurrentShow.Moves - 1, game.MovesLeft);
+        Assert.Contains("reshuffled", game.Message);
+        AssertStable(game);
+        Assert.NotNull(game.FindMove());
     }
 
     [Theory]
@@ -288,4 +352,11 @@ public sealed class ShowGameTests
 
     private static bool Same(Tile first, Tile second) =>
         second.Effect != Effect.Spotlight && first.Kind == second.Kind;
+
+    private sealed class RefillRandom() : Random(42)
+    {
+        public Queue<int> Refills { get; set; } = new();
+
+        public override int Next(int maxValue) => Refills.TryDequeue(out var kind) ? kind : base.Next(maxValue);
+    }
 }

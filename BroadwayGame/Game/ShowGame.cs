@@ -72,6 +72,18 @@ public sealed class ShowGame
         } while (FindMove() is null);
     }
 
+    private void ReshuffleBoard()
+    {
+        var tiles = Board.Cast<Tile>().ToArray();
+        do
+        {
+            random.Shuffle(tiles);
+            for (int r = 0; r < Size; r++)
+                for (int c = 0; c < Size; c++)
+                    Board[r, c] = tiles[r * Size + c];
+        } while (FindMatches().Count > 0 || FindMove() is null);
+    }
+
     public bool Swap(int r1, int c1, int r2, int c2)
     {
         if (!InBounds(r1, c1) || !InBounds(r2, c2))
@@ -153,7 +165,7 @@ public sealed class ShowGame
         else if (Lost) Message = "The curtain has fallen. Try this show again!";
         else if (FindMove() is null)
         {
-            NewBoard();
+            ReshuffleBoard();
             Message = "No moves left on the board, so the cast has been reshuffled.";
         }
         else Message = chain > 1 ? $"Encore! {chain} cascades!" : "A show-stopping match!";

@@ -11,10 +11,30 @@ A Broadway-themed match-three game built with C# and Blazor. Take the stage in f
 
 ## Run locally
 
-Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), then run:
+Install the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) (11.0.100 or a newer patch in that feature band) and the [Aspire CLI](https://aspire.dev/get-started/install-cli/) (13.6.4 or compatible). The repository pins the .NET SDK in `global.json` and the Aspire AppHost SDK in `apphost.cs`. No container runtime or external services are required.
 
-```sh
-dotnet run --project BroadwayGame/BroadwayGame.csproj
+From the repository root, trust the development certificate once, then start Aspire:
+
+```powershell
+dotnet dev-certs https --trust
+aspire run --apphost apphost.cs
+```
+
+Open the **broadwaygame** resource's HTTP or HTTPS endpoint in the Aspire dashboard, rather than the dashboard address itself. Aspire assigns the game's ports, collects OpenTelemetry logs, traces and metrics, and checks `/health`. The local AppHost runs the game in Development, where `/health` and `/alive` are enabled. Stop the foreground session with Ctrl+C.
+
+For background operation:
+
+```powershell
+aspire start --apphost apphost.cs --non-interactive
+aspire wait broadwaygame --apphost apphost.cs --non-interactive
+aspire describe broadwaygame --apphost apphost.cs
+aspire stop --apphost apphost.cs --non-interactive
+```
+
+To run without Aspire or the dashboard:
+
+```powershell
+dotnet run --project BroadwayGame\BroadwayGame.csproj
 ```
 
 Open the address printed in the terminal. The game uses an interactive server connection, so keep the app running while you play.
@@ -41,10 +61,14 @@ Use the show list to revisit unlocked levels or Restart to retry the current lev
 
 ## Build and test
 
-```sh
-dotnet build BroadwayGame/BroadwayGame.csproj
-dotnet test BroadwayGame.Tests/BroadwayGame.Tests.csproj
+Stop Aspire before rebuilding to avoid locked output files on Windows.
+
+```powershell
+dotnet build BroadwayGame.slnx
+dotnet test BroadwayGame.Tests\BroadwayGame.Tests.csproj
 ```
+
+The solution includes the game, its tests, and the shared ServiceDefaults project (health checks, telemetry, service discovery and HTTP resilience). The file-based Aspire AppHost is launched separately with the commands above.
 
 The deterministic engine tests cover legal hints, invalid swaps, match shapes, special combinations, gravity, stable boards, winning, losing, and unlocking shows. This is an independent fan-themed match-three game, not an official adaptation; it uses text and emoji props rather than show artwork or music.
 

@@ -1,0 +1,38 @@
+{
+  "configSource": {
+    "repository": "https://msft.ghe.com/coreai/aspire-1p-init",
+    "path": "aspire.config.json",
+    "appliedVersion": "57e8b81fd91250b4fffcbcb07ee89cd1d6b02c8e"
+  },
+  "appHost": {
+    "path": "apphost.cs"
+  },
+  "sdk": {
+    "version": "17.0.0"
+  },
+  "skillSources": {
+    "aspire-1p-journey": {
+      "repository": "agency-microsoft/playground",
+      "plugins": [
+        "aspire-1p-journey"
+      ]
+    }
+  },
+  "profiles": {
+    "https": {
+      "applicationUrl": "https://localhost:17158;http://localhost:15289",
+      "environmentVariables": {
+        "ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL": "https://localhost:21291",
+        "ASPIRE_RESOURCE_SERVICE_ENDPOINT_URL": "https://localhost:22139"
+      }
+    },
+    "http": {
+      "applicationUrl": "http://localhost:15289",
+      "environmentVariables": {
+        "ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL": "http://localhost:19276",
+        "ASPIRE_RESOURCE_SERVICE_ENDPOINT_URL": "http://localhost:20288",
+        "ASPIRE_ALLOW_UNSECURED_TRANSPORT": "true"
+      }
+    }
+  }
+}
