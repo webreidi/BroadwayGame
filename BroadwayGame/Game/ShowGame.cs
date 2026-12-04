@@ -71,12 +71,19 @@ public sealed class ShowGame
     public int MovesLeft { get; private set; }
     public bool Won => Score >= CurrentShow.Target;
     public bool Lost => MovesLeft == 0 && !Won;
-    public Show CurrentShow => Shows[Level];
+    public IReadOnlyList<Show> LevelShows { get; }
+    public Show CurrentShow => LevelShows[Level];
     public string Message { get; private set; } = "Choose two neighboring tiles to swap.";
 
-    public ShowGame(Random? random = null)
+    public ShowGame(Random? random = null, Random? showOrderRandom = null)
     {
         this.random = random ?? new Random();
+        var themes = Shows.ToArray();
+        // Show order uses its own random source so gameplay randomness is unaffected by the theme shuffle.
+        (showOrderRandom ?? new Random()).Shuffle(themes);
+        // Each level keeps its slot's target and moves so difficulty still ramps up.
+        LevelShows = Array.AsReadOnly(themes.Select((show, level) =>
+            show with { Target = Shows[level].Target, Moves = Shows[level].Moves }).ToArray());
         Start(0);
     }
 

@@ -1,6 +1,6 @@
 # Broadway Match
 
-A Broadway-themed match-three game built with C# and Blazor. Take the stage in twenty-three show-inspired levels and reach each score goal before the curtain falls. Each show has its own props, visible in the board's accessible tile labels and the on-screen legend.
+A Broadway-themed match-three game built with C# and Blazor. Take the stage in twenty-three show-inspired levels and reach each score goal before the curtain falls. Each show has its own props, visible in the board's accessible tile labels and the on-screen legend. Shows are shuffled into a random level order for every new game, while score goals and move counts still rise level by level.
 
 | Show | Matchable props |
 | --- | --- |

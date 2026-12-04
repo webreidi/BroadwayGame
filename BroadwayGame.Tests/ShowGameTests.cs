@@ -285,6 +285,23 @@ public sealed class ShowGameTests
     }
 
     [Fact]
+    public void ShowsAreRandomlyAssignedToLevelsWhileDifficultyStaysByLevel()
+    {
+        var first = new ShowGame(new Random(1), new Random(1));
+        var second = new ShowGame(new Random(1), new Random(2));
+
+        Assert.Equal(
+            ShowGame.Shows.Select(show => show.Name).Order(),
+            first.LevelShows.Select(show => show.Name).Order());
+        Assert.NotEqual(
+            first.LevelShows.Select(show => show.Name),
+            second.LevelShows.Select(show => show.Name));
+        Assert.Equal(ShowGame.Shows.Select(show => (show.Target, show.Moves)), first.LevelShows.Select(show => (show.Target, show.Moves)));
+        Assert.All(first.LevelShows, show => Assert.Same(ShowGame.Shows.Single(s => s.Name == show.Name).Items, show.Items));
+        Assert.Same(first.LevelShows[0], first.CurrentShow);
+    }
+
+    [Fact]
     public void FullTourCanBeCompletedUsingOnlyLegalSwaps()
     {
         var game = new ShowGame(new Random(2026));

@@ -22,10 +22,10 @@
             <h2>Choose your show</h2>
             <p class="panel-copy">Every great performance starts somewhere.</p>
             <div class="show-list">
-                @for (int i = 0; i < ShowGame.Shows.Length; i++)
+                @for (int i = 0; i < game.LevelShows.Count; i++)
                 {
                     var index = i;
-                    var show = ShowGame.Shows[i];
+                    var show = game.LevelShows[i];
                     <button class="show-card @(game.Level == i ? "active" : "")" disabled="@(!interactiveReady || i > game.Unlocked)" @onclick="() => Start(index)" aria-label="@($"{show.Name}, {(i > game.Unlocked ? "locked" : "play")}")">
                         <span class="show-number">@((i + 1).ToString("00"))</span>
                         <span class="show-info"><strong>@show.Name</strong><small>@show.Subtitle</small></span>
