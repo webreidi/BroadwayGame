@@ -1,6 +1,6 @@
 # Broadway Match
 
-A Broadway-themed match-three game built with C# and Blazor. Take the stage in eight show-inspired levels and reach each score goal before the curtain falls. Each show has its own props, visible in the board's accessible tile labels and the on-screen legend.
+A Broadway-themed match-three game built with C# and Blazor. Take the stage in twenty-three show-inspired levels and reach each score goal before the curtain falls. Each show has its own props, visible in the board's accessible tile labels and the on-screen legend.
 
 | Show | Matchable props |
 | --- | --- |
@@ -8,10 +8,25 @@ A Broadway-themed match-three game built with C# and Blazor. Take the stage in e
 | Wicked | Witches, broomsticks, spell books, bubbles, emerald hearts, magic sparks |
 | Hamilton | Quills, letters, stars, crowns, drums, dispatches |
 | The Lion King | Lions, paw prints, suns, leaves, warthogs, grubs |
-| Mean Girls | Pink sweaters, tiaras, notebooks, lipstick, milkshakes, math books |
+| Beetlejuice | Ghost sheets, gravestones, candles, stage masks, purple curtains, night moths |
 | Les Misérables | Red flags, candles, roses, sheet music, coins, stone blocks |
 | Chicago | Bowler hats, feathers, microphones, theater tickets, spotlight sparks, saxophones |
 | Mamma Mia! | Disco balls, guitars, island flowers, sunshine, microphones, dance sandals |
+| Mean Girls | Pink sweaters, tiaras, notebooks, lipstick, milkshakes, math books |
+| Aladdin | Lamps, magic bottles, plumes, palaces, jewels, golden domes |
+| Annie | Red scarves, dog collars, pocket watches, umbrellas, sheet music, city skylines |
+| Cats | Paw prints, yarn balls, fishbones, moons, ribbons, top hats |
+| Dear Evan Hansen | Blue shirts, paper trees, backpacks, letters, yearbooks, wristbands |
+| Frozen | Snowflakes, ice crystals, gloves, winter scarves, snowmen, winter flowers |
+| Hairspray | Hairbrushes, microphones, televisions, vinyl records, dance shoes, combs |
+| Into the Woods | Baskets, beanstalks, golden slippers, red capes, crowns, lanterns |
+| Moulin Rouge! | Windmills, red curtains, stage jewels, feather boas, champagne glasses, dance shoes |
+| Newsies | Newspapers, press caps, coins, megaphones, printing presses, satchels |
+| Rent | Guitars, candles, cameras, radios, coffee cups, ticket stubs |
+| Six | Crowns, microphones, necklaces, hand mirrors, concert fans, roses |
+| The Book of Mormon | Ties, suitcases, maps, travel books, bicycles, backpacks |
+| The Sound of Music | Music sheets, mountains, stage curtains, guitars, alpine flowers, music boxes |
+| Sweeney Todd | Barber poles, shears, pies, teapots, mirrors, candles |
 
 ## Run locally
 

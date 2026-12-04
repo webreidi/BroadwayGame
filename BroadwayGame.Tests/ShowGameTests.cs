@@ -273,12 +273,14 @@ public sealed class ShowGameTests
     }
 
     [Fact]
-    public void EightShowsIncludeFourNewShowsWithSixPropsEach()
+    public void TwentyThreeShowsIncludeFifteenNewShowsWithMeanGirlsAndSixPropsEach()
     {
-        Assert.Equal(8, ShowGame.Shows.Length);
+        Assert.Equal(23, ShowGame.Shows.Length);
         Assert.Equal(
-            ["Mean Girls", "Les Misérables", "Chicago", "Mamma Mia!"],
-            ShowGame.Shows.Skip(4).Select(show => show.Name));
+            ["Mean Girls", "Aladdin", "Annie", "Cats", "Dear Evan Hansen", "Frozen", "Hairspray", "Into the Woods",
+             "Moulin Rouge!", "Newsies", "Rent", "Six", "The Book of Mormon", "The Sound of Music", "Sweeney Todd"],
+            ShowGame.Shows.Skip(8).Select(show => show.Name));
+        Assert.Equal(ShowGame.Shows.Length, ShowGame.Shows.Select(show => show.Name).Distinct().Count());
         Assert.All(ShowGame.Shows, show => Assert.Equal(6, show.Items.Length));
     }
 
