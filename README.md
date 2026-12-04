@@ -1,6 +1,6 @@
 # Broadway Match
 
-A Broadway-themed match-three game built with C# and Blazor. Take the stage in four show-inspired levels and reach each score goal before the curtain falls. Each show has its own props, visible in the board's accessible tile labels and the on-screen legend.
+A Broadway-themed match-three game built with C# and Blazor. Take the stage in eight show-inspired levels and reach each score goal before the curtain falls. Each show has its own props, visible in the board's accessible tile labels and the on-screen legend.
 
 | Show | Matchable props |
 | --- | --- |
@@ -8,6 +8,10 @@ A Broadway-themed match-three game built with C# and Blazor. Take the stage in f
 | Wicked | Witches, broomsticks, spell books, bubbles, emerald hearts, magic sparks |
 | Hamilton | Quills, letters, stars, crowns, drums, dispatches |
 | The Lion King | Lions, paw prints, suns, leaves, warthogs, grubs |
+| Mean Girls | Pink sweaters, tiaras, notebooks, lipstick, milkshakes, math books |
+| Les Misérables | Red flags, candles, roses, sheet music, coins, stone blocks |
+| Chicago | Bowler hats, feathers, microphones, theater tickets, spotlight sparks, saxophones |
+| Mamma Mia! | Disco balls, guitars, island flowers, sunshine, microphones, dance sandals |
 
 ## Run locally
 

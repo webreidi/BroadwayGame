@@ -22,7 +22,15 @@ public sealed class ShowGame
         new("Hamilton", "History takes the stage", 12000, 24,
             [new("🪶", "Quill"), new("📜", "Revolutionary letter"), new("⭐", "Revolution star"), new("👑", "King's crown"), new("🥁", "Marching drum"), new("✉️", "Sealed dispatch")]),
         new("The Lion King", "A roar of applause", 15000, 25,
-            [new("🦁", "Lion"), new("🐾", "Paw print"), new("☀️", "Savanna sun"), new("🌿", "Savanna leaves"), new("🐗", "Warthog"), new("🪲", "Grub")])
+            [new("🦁", "Lion"), new("🐾", "Paw print"), new("☀️", "Savanna sun"), new("🌿", "Savanna leaves"), new("🐗", "Warthog"), new("🪲", "Grub")]),
+        new("Mean Girls", "Pink props and big Broadway energy", 16500, 30,
+            [new("🩷", "Pink sweater"), new("👑", "Tiara"), new("📓", "Notebook"), new("💄", "Lipstick"), new("🥤", "Milkshake"), new("📐", "Math book")]),
+        new("Les Misérables", "A song of hope and change", 18000, 31,
+            [new("🚩", "Red flag"), new("🕯️", "Candle"), new("🌹", "Rose"), new("🎼", "Sheet music"), new("🪙", "Coin"), new("🧱", "Stone block")]),
+        new("Chicago", "All that jazz", 19500, 32,
+            [new("🎩", "Bowler hat"), new("🪶", "Feather"), new("🎙️", "Microphone"), new("🎟️", "Theater ticket"), new("✨", "Spotlight spark"), new("🎷", "Saxophone")]),
+        new("Mamma Mia!", "A little island sunshine", 20000, 34,
+            [new("🪩", "Disco ball"), new("🎸", "Guitar"), new("🌼", "Island flower"), new("☀️", "Sunshine"), new("🎤", "Microphone"), new("👡", "Dance sandal")])
     ];
 
     private readonly Random random;

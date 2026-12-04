@@ -266,10 +266,20 @@ public sealed class ShowGameTests
             Assert.False(game.Swap(0, 0, 0, 1));
         }
         game.Start(0);
-        Assert.Equal(3, game.Unlocked);
+        Assert.Equal(ShowGame.Shows.Length - 1, game.Unlocked);
         Assert.Equal(0, game.Score);
         Assert.False(game.Won);
         AssertStable(game);
+    }
+
+    [Fact]
+    public void EightShowsIncludeFourNewShowsWithSixPropsEach()
+    {
+        Assert.Equal(8, ShowGame.Shows.Length);
+        Assert.Equal(
+            ["Mean Girls", "Les Misérables", "Chicago", "Mamma Mia!"],
+            ShowGame.Shows.Skip(4).Select(show => show.Name));
+        Assert.All(ShowGame.Shows, show => Assert.Equal(6, show.Items.Length));
     }
 
     [Fact]
@@ -278,6 +288,7 @@ public sealed class ShowGameTests
         var game = new ShowGame(new Random(2026));
         for (int level = 0; level < ShowGame.Shows.Length; level++)
         {
+            int bestScore = 0;
             for (int attempt = 0; attempt < 100; attempt++)
             {
                 game.Start(level);
@@ -287,9 +298,10 @@ public sealed class ShowGameTests
                     Assert.True(game.Swap(move.Row, move.Column, move.OtherRow, move.OtherColumn));
                     AssertStable(game);
                 }
+                bestScore = Math.Max(bestScore, game.Score);
                 if (game.Won) break;
             }
-            Assert.True(game.Won, $"Show {level + 1} could not be completed.");
+            Assert.True(game.Won, $"Show {level + 1} could not be completed; best score was {bestScore} of {game.CurrentShow.Target}.");
         }
     }
 
